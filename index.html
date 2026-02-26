@@ -1,0 +1,833 @@
+const { useState, useEffect, useRef } = React;
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg1:#313338;--bg2:#2b2d31;--bg3:#1e1f22;
+  --bgh:rgba(79,84,92,0.16);--bgs:rgba(79,84,92,0.32);
+  --txt:#dbdee1;--mut:#949ba4;--red:#f23f43;
+  --brand:#5865f2;--brandh:#4752c4;--r:4px;
+}
+html,body,#root{height:100%;background:var(--bg1);color:var(--txt);font-family:'DM Sans',sans-serif;font-size:15px;overflow:hidden;}
+button{cursor:pointer;border:none;background:none;color:inherit;font:inherit;}
+input,textarea{background:var(--bg3);border:none;border-radius:var(--r);color:var(--txt);font:inherit;outline:none;padding:8px 10px;width:100%;}
+input:focus,textarea:focus{box-shadow:0 0 0 2px var(--brand);}
+::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px;}
+.app{display:flex;height:100vh;}
+.sbar{width:68px;min-width:68px;background:var(--bg3);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;}
+.sico{width:46px;height:46px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;font-weight:700;transition:border-radius .15s,background .15s;}
+.sico:hover,.sico.on{border-radius:30%;background:var(--brand);color:#fff;}
+.sdiv{width:28px;height:2px;background:var(--bgs);border-radius:1px;margin:2px 0;}
+.cside{width:232px;min-width:232px;background:var(--bg2);display:flex;flex-direction:column;}
+.rhdr{height:46px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 0 rgba(4,4,5,.2);font-weight:600;flex-shrink:0;}
+.scontent{flex:1;overflow-y:auto;padding:4px 6px;}
+.cat{padding:4px 6px 2px;margin-top:8px;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between;}
+.chi{padding:1px 6px;display:flex;align-items:center;gap:7px;color:var(--mut);cursor:pointer;border-radius:var(--r);margin:1px 0;height:32px;font-size:14px;transition:background .1s,color .1s;position:relative;}
+.chi:hover{background:var(--bgh);color:var(--txt);}
+.chi.on{background:var(--bgs);color:var(--txt);}
+.chacts{display:none;gap:2px;position:absolute;right:4px;}
+.chi:hover .chacts{display:flex;}
+.chacts button{color:var(--mut);font-size:12px;padding:2px 3px;border-radius:3px;}
+.upanel{height:50px;background:var(--bg3);display:flex;align-items:center;padding:0 8px;gap:7px;flex-shrink:0;}
+.uav{width:30px;height:30px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;cursor:pointer;overflow:hidden;flex-shrink:0;}
+.uav img{width:100%;height:100%;object-fit:cover;}
+.uinfo{flex:1;min-width:0;}
+.uname{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.urole{font-size:11px;color:var(--mut);}
+.uacts{display:flex;gap:2px;}
+.ibtn{width:30px;height:30px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:16px;}
+.ibtn:hover{background:var(--bgh);color:var(--txt);}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.chdr{height:46px;padding:0 14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 0 rgba(4,4,5,.2);flex-shrink:0;}
+.chdr .cico{color:var(--mut);font-size:20px;}
+.chdr .cnm{font-weight:600;font-size:14px;}
+.hacts{margin-left:auto;display:flex;gap:2px;}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.mlist{padding:8px 14px;}
+.mg{display:flex;gap:14px;padding:1px 0;margin:1px 0;border-radius:var(--r);position:relative;}
+.mg:hover{background:rgba(0,0,0,.06);}
+.mg:hover .mts{opacity:1;}
+.mg.first{margin-top:14px;}
+.mav{width:38px;height:38px;border-radius:50%;flex-shrink:0;background:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;overflow:hidden;align-self:flex-start;}
+.mav img{width:100%;height:100%;object-fit:cover;}
+.mph{width:38px;height:14px;flex-shrink:0;}
+.mbody{flex:1;min-width:0;}
+.mmeta{display:flex;align-items:baseline;gap:7px;margin-bottom:2px;}
+.mauthor{font-size:14px;font-weight:500;cursor:pointer;}
+.mauthor:hover{text-decoration:underline;}
+.mauthor.host{color:#f0b232;}
+.mauthor.moderator{color:#23a559;}
+.rbadge{font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;text-transform:uppercase;}
+.rb-host{background:rgba(240,178,50,.15);color:#f0b232;}
+.rb-mod{background:rgba(35,165,89,.15);color:#23a559;}
+.mts{font-size:11px;color:var(--mut);opacity:0;}
+.mtxt{font-size:14px;line-height:1.4;word-break:break-word;}
+.mtxt code{background:var(--bg3);padding:1px 4px;border-radius:3px;font-family:monospace;font-size:12px;}
+.mtxt pre{background:var(--bg3);padding:8px 12px;border-radius:var(--r);overflow-x:auto;margin:4px 0;}
+.mtxt strong{font-weight:700;}.mtxt em{font-style:italic;}.mtxt del{text-decoration:line-through;}
+.mtxt img{max-width:360px;max-height:260px;border-radius:var(--r);display:block;margin-top:4px;}
+.medit{font-size:10px;color:var(--mut);margin-left:3px;}
+.mreply{display:flex;align-items:center;gap:6px;margin-bottom:3px;padding:2px 7px;background:var(--bgh);border-left:2px solid #404249;border-radius:0 var(--r) var(--r) 0;font-size:12px;color:var(--mut);}
+.mrxns{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px;}
+.rxnbtn{background:var(--bgh);border-radius:18px;padding:2px 7px;font-size:12px;display:flex;align-items:center;gap:3px;cursor:pointer;border:1px solid transparent;}
+.rxnbtn:hover{background:var(--bgs);}
+.rxnbtn.on{background:rgba(88,101,242,.1);border-color:var(--brand);}
+.macts{display:none;position:absolute;right:8px;top:-12px;background:var(--bg2);border-radius:var(--r);border:1px solid rgba(0,0,0,.2);box-shadow:0 4px 14px rgba(0,0,0,.4);flex-direction:row;gap:1px;padding:3px;z-index:10;}
+.mg:hover .macts{display:flex;}
+.mabtn{padding:3px 5px;border-radius:3px;font-size:14px;color:var(--mut);}
+.mabtn:hover{background:var(--bgh);color:var(--txt);}
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:40px;text-align:center;gap:14px;}
+.welcome h1{font-size:30px;font-weight:800;}
+.welcome p{color:var(--mut);max-width:480px;}
+.wbtns{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center;}
+.iarea{padding:0 14px 14px;flex-shrink:0;}
+.rbar{background:var(--bgh);border-radius:var(--r) var(--r) 0 0;padding:6px 12px;font-size:12px;color:var(--mut);display:flex;align-items:center;justify-content:space-between;}
+.mwrap{background:var(--bgs);border-radius:var(--r);display:flex;align-items:flex-end;gap:6px;padding:7px 12px;}
+.mita{flex:1;background:none;resize:none;min-height:20px;max-height:180px;overflow-y:auto;font-size:14px;line-height:1.4;padding:0;border:none;box-shadow:none;width:auto;color:var(--txt);}
+.mita:focus{box-shadow:none;}
+.inpbtn{color:var(--mut);font-size:18px;padding:1px;}
+.inpbtn:hover{color:var(--txt);}
+.tybar{padding:3px 14px;font-size:11px;color:var(--mut);height:18px;flex-shrink:0;}
+.mside{width:224px;min-width:224px;background:var(--bg2);padding:14px 0;overflow-y:auto;}
+.mside h3{padding:3px 14px 7px;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;}
+.mitem{display:flex;align-items:center;gap:9px;padding:3px 14px;cursor:pointer;border-radius:var(--r);margin:1px 6px;}
+.mitem:hover{background:var(--bgh);}
+.mav2{width:30px;height:30px;border-radius:50%;background:var(--brand);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;overflow:hidden;}
+.mav2 img{width:100%;height:100%;object-fit:cover;}
+.mnm{font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mnm.host{color:#f0b232;}.mnm.moderator{color:#23a559;}
+.ctx{position:fixed;background:#111214;border-radius:4px;border:1px solid rgba(0,0,0,.3);box-shadow:0 8px 22px rgba(0,0,0,.5);min-width:150px;padding:3px;z-index:9999;}
+.ctxi{padding:5px 9px;border-radius:3px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px;}
+.ctxi:hover{background:var(--brand);color:#fff;}
+.ctxi.danger{color:var(--red);}
+.ctxi.danger:hover{background:var(--red);color:#fff;}
+.ctxsep{height:1px;background:rgba(255,255,255,.07);margin:3px 0;}
+.epick{position:fixed;background:#111214;border-radius:8px;border:1px solid rgba(0,0,0,.4);box-shadow:0 8px 28px rgba(0,0,0,.5);width:300px;z-index:1000;}
+.eptabs{display:flex;border-bottom:1px solid rgba(255,255,255,.07);padding:3px;gap:3px;}
+.eptab{padding:5px 10px;border-radius:3px;font-size:12px;cursor:pointer;color:var(--mut);}
+.eptab.on{background:var(--bgs);color:var(--txt);}
+.epgrid{display:flex;flex-wrap:wrap;gap:3px;padding:7px;max-height:180px;overflow-y:auto;}
+.epbtn{font-size:18px;padding:3px;border-radius:3px;cursor:pointer;}
+.epbtn:hover{background:var(--bgh);}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:1000;}
+.modal{background:var(--bg2);border-radius:8px;width:420px;max-width:95vw;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;animation:min .15s ease;}
+@keyframes min{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.mhdr{padding:18px 18px 0;display:flex;align-items:center;justify-content:space-between;}
+.mhdr h2{font-size:18px;font-weight:700;}
+.mcls{color:var(--mut);font-size:22px;padding:3px;border-radius:3px;}
+.mcls:hover{color:var(--txt);background:var(--bgh);}
+.mtabs{display:flex;border-bottom:1px solid rgba(255,255,255,.07);}
+.mtab{padding:9px 18px;font-size:14px;font-weight:500;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;}
+.mtab.on{color:var(--txt);border-bottom-color:var(--brand);}
+.mbod{padding:14px 18px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+.mfoot{padding:14px 18px;background:var(--bg3);display:flex;justify-content:flex-end;gap:7px;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);}
+.ferr{font-size:11px;color:var(--red);}
+.fchk{display:flex;align-items:center;gap:9px;cursor:pointer;}
+.fchk input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:var(--brand);}
+.btn{padding:7px 14px;border-radius:3px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:background .1s;}
+.btn-g{background:transparent;color:var(--mut);}
+.btn-g:hover{text-decoration:underline;color:var(--txt);}
+.btn-p{background:var(--brand);color:#fff;}
+.btn-p:hover{background:var(--brandh);}
+.btn-d{background:var(--red);color:#fff;}
+.btn-d:hover{background:#a12d2f;}
+.rcard{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:var(--r);cursor:pointer;background:var(--bgh);margin:3px 0;}
+.rcard:hover{background:var(--bgs);}
+.rcnm{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rcmt{font-size:11px;color:var(--mut);}
+.toast{position:fixed;bottom:22px;right:22px;background:#111214;color:var(--txt);padding:10px 16px;border-radius:5px;box-shadow:0 4px 14px rgba(0,0,0,.5);font-size:13px;z-index:9999;border-left:3px solid var(--brand);animation:tsl .2s ease;max-width:280px;}
+@keyframes tsl{from{transform:translateX(18px);opacity:0}to{transform:translateX(0);opacity:1}}
+.sysmsg{padding:3px 0;font-size:12px;color:var(--mut);font-style:italic;}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.dot.on{background:#23a559;}.dot.off{background:var(--red);}
+`;
+
+const EMOJIS = ['😀','😂','😍','🤔','👍','👎','❤️','🔥','✨','🎉','😭','🤣','😊','🥺','😎','🤯','💀','🙏','👏','🎊','😡','🥳','💯','✅','❌','⚡','🌟','💪','🤝','🫡'];
+
+const socket = io();
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function md(text, emoji) {
+  if (!text) return '';
+  let h = esc(text);
+  h = h.replace(/```([\s\S]*?)```/g,(_,c)=>`<pre><code>${c}</code></pre>`);
+  h = h.replace(/`([^`]+)`/g,(_,c)=>`<code>${c}</code>`);
+  h = h.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  h = h.replace(/\*(.+?)\*/g,'<em>$1</em>');
+  h = h.replace(/~~(.+?)~~/g,'<del>$1</del>');
+  h = h.replace(/(https?:\/\/\S+\.(png|jpg|jpeg|gif|webp)(\?\S*)?)/gi,'<img src="$1" loading="lazy" alt="">');
+  h = h.replace(/(https?:\/\/[^\s<"]+)/gi,url=>url.startsWith('<img')?url:`<a href="${url}" target="_blank" rel="noopener" style="color:var(--brand)">${url}</a>`);
+  if (emoji) Object.entries(emoji).forEach(([c,u])=>{h=h.replace(new RegExp(':'+c+':','g'),`<img src="${u}" style="width:20px;height:20px;vertical-align:middle">`);});
+  h = h.replace(/\n/g,'<br>');
+  return h;
+}
+function beep() {
+  try{const ac=new AudioContext(),o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.setValueAtTime(0.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.12);o.start();o.stop(ac.currentTime+0.12);}catch(_){}
+}
+
+function Toasts() {
+  const [list,setList] = useState([]);
+  useEffect(()=>{
+    window.__toast=(msg,dur=4000)=>{
+      const id=Math.random();
+      setList(l=>[...l,{id,msg}]);
+      setTimeout(()=>setList(l=>l.filter(x=>x.id!==id)),dur);
+    };
+  },[]);
+  return <div style={{position:'fixed',bottom:22,right:22,display:'flex',flexDirection:'column',gap:8,zIndex:9999}}>{list.map(t=><div key={t.id} className="toast">{t.msg}</div>)}</div>;
+}
+const toast = (m,d) => window.__toast && window.__toast(m,d);
+
+function Modal({show,onClose,title,children,footer,wide}) {
+  useEffect(()=>{
+    const h=e=>{if(e.key==='Escape')onClose();};
+    if(show) document.addEventListener('keydown',h);
+    return()=>document.removeEventListener('keydown',h);
+  },[show,onClose]);
+  if(!show) return null;
+  return (
+    <div className="ov" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={wide?{width:wide}:{}}>
+        <div className="mhdr"><h2>{title}</h2><button className="mcls" onClick={onClose}>✕</button></div>
+        <div className="mbod">{children}</div>
+        {footer&&<div className="mfoot">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Ctx({x,y,items,onClose}) {
+  useEffect(()=>{
+    document.addEventListener('click',onClose);
+    document.addEventListener('contextmenu',onClose);
+    return()=>{document.removeEventListener('click',onClose);document.removeEventListener('contextmenu',onClose);};
+  },[onClose]);
+  return (
+    <div className="ctx" style={{left:x,top:y}}>
+      {items.map((item,i)=>item==='sep'?<div key={i} className="ctxsep"/>:<div key={i} className={'ctxi'+(item.danger?' danger':'')} onClick={()=>{item.action();onClose();}}>{item.label}</div>)}
+    </div>
+  );
+}
+
+function EmojiPick({pos,onPick,onClose,custom,onAddCustom}) {
+  const [tab,setTab]=useState('std');
+  return (
+    <div className="epick" style={{bottom:pos.b,left:pos.l}}>
+      <div className="eptabs">
+        <div className={'eptab'+(tab==='std'?' on':'')} onClick={()=>setTab('std')}>Standard</div>
+        <div className={'eptab'+(tab==='cus'?' on':'')} onClick={()=>setTab('cus')}>Custom</div>
+      </div>
+      <div className="epgrid">
+        {tab==='std'
+          ? EMOJIS.map(e=><button key={e} className="epbtn" onClick={()=>onPick(e)}>{e}</button>)
+          : <>
+            {Object.keys(custom).length===0
+              ? <div style={{color:'var(--mut)',fontSize:12,padding:6}}>No custom emoji</div>
+              : Object.entries(custom).map(([c,u])=><button key={c} className="epbtn" title={':'+c+':'} onClick={()=>onPick(':'+c+':')}><img src={u} style={{width:20,height:20,objectFit:'contain'}}/></button>)
+            }
+            <button className="btn btn-g" style={{fontSize:11,margin:3}} onClick={onAddCustom}>+ Add</button>
+          </>
+        }
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [conn,setConn]=useState(socket.connected);
+  const [user,setUser]=useState(null);
+  const [room,setRoom]=useState(null);
+  const [ch,setCh]=useState('general');
+  const [msgs,setMsgs]=useState([]);
+  const [members,setMembers]=useState([]);
+  const [myRole,setMyRole]=useState('member');
+  const [muted,setMuted]=useState(false);
+  const [pubRooms,setPubRooms]=useState([]);
+  const [typing,setTyping]=useState({});
+  const [showM,setShowM]=useState(true);
+  const [modal,setModal]=useState(null);
+  const [ctx,setCtx]=useState(null);
+  const [epick,setEpick]=useState(null);
+  const [replyTo,setReplyTo]=useState(null);
+  const [editId,setEditId]=useState(null);
+  const [inp,setInp]=useState('');
+  const [settings,setSettings]=useState(()=>{try{return JSON.parse(localStorage.getItem('tk_s'))||{};}catch{return{};}});
+
+  const [au,setAu]=useState('');const [ap,setAp]=useState('');const [aav,setAav]=useState('');const [am,setAm]=useState('login');const [aerr,setAerr]=useState('');
+  const [crn,setCrn]=useState('');const [crpub,setCrpub]=useState(false);const [crperm,setCrperm]=useState(false);const [crpw,setCrpw]=useState('');const [crerr,setCrerr]=useState('');
+  const [jid,setJid]=useState('');const [jpw,setJpw]=useState('');const [jerr,setJerr]=useState('');
+  const [rrn,setRrn]=useState('');const [rrerr,setRrerr]=useState('');
+  const [ccn,setCcn]=useState('');const [ccerr,setCcerr]=useState('');
+  const [rcn,setRcn]=useState('');const [rcerr,setRcerr]=useState('');const [renCh,setRenCh]=useState(null);
+  const [ecc,setEcc]=useState('');const [ecf,setEcf]=useState(null);const [ecp,setEcp]=useState('');const [ecerr,setEcerr]=useState('');
+  const [confTxt,setConfTxt]=useState('');const [confCb,setConfCb]=useState(null);
+  const [bans,setBans]=useState([]);
+
+  const endRef=useRef();const inpRef=useRef();
+  const tyTimer=useRef();const tyActive=useRef(false);
+  const chRef=useRef(ch); chRef.current=ch;
+
+  const gs=(k,d=true)=>settings[k]!==undefined?settings[k]:d;
+
+  useEffect(()=>{
+    socket.on('connect',()=>setConn(true));
+    socket.on('disconnect',()=>setConn(false));
+
+    socket.on('msg:new',({channel:c,msg})=>{
+      if(c!==chRef.current) return;
+      setMsgs(m=>[...m,msg]);
+      if(gs('scroll')) setTimeout(scroll,10);
+      if(gs('sound')) beep();
+    });
+    socket.on('msg:edited',({channel:c,msgId,content})=>{
+      if(c!==chRef.current) return;
+      setMsgs(m=>m.map(x=>x.id===msgId?{...x,content,edited:true}:x));
+    });
+    socket.on('msg:deleted',({channel:c,msgId})=>{
+      if(c!==chRef.current) return;
+      setMsgs(m=>m.filter(x=>x.id!==msgId));
+    });
+    socket.on('msg:reactionUpdated',({channel:c,msgId,reactions})=>{
+      if(c!==chRef.current) return;
+      setMsgs(m=>m.map(x=>x.id===msgId?{...x,reactions}:x));
+    });
+    socket.on('room:memberJoined',({members,systemMsg})=>{
+      setMembers(members);
+      setMsgs(m=>[...m,{__sys:true,text:systemMsg,id:Math.random()}]);
+    });
+    socket.on('room:memberLeft',({members,systemMsg})=>{
+      setMembers(members);
+      setMsgs(m=>[...m,{__sys:true,text:systemMsg,id:Math.random()}]);
+    });
+    socket.on('room:membersUpdated',({members})=>setMembers(members));
+    socket.on('room:renamed',({name})=>setRoom(r=>r?{...r,name}:r));
+    socket.on('channel:created',({name})=>setRoom(r=>r?{...r,channels:{...r.channels,[name]:[]}}: r));
+    socket.on('channel:deleted',({name})=>{
+      setRoom(r=>{if(!r)return r;const c={...r.channels};delete c[name];return{...r,channels:c};});
+      setCh(c=>c===name?'general':c);
+    });
+    socket.on('channel:renamed',({oldName,newName})=>{
+      setRoom(r=>{if(!r)return r;const c={...r.channels};c[newName]=c[oldName]||[];delete c[oldName];return{...r,channels:c};});
+      setCh(c=>c===oldName?newName:c);
+    });
+    socket.on('channel:cleared',({channel:c})=>{if(c===chRef.current)setMsgs([]);});
+    socket.on('room:emojiUpdated',({customEmoji})=>setRoom(r=>r?{...r,customEmoji}:r));
+    socket.on('rooms:updated',({rooms})=>setPubRooms(rooms));
+    socket.on('kicked',({reason})=>{setRoom(null);setMsgs([]);setMembers([]);toast(reason);});
+    socket.on('mutedStatus',({muted:m})=>{setMuted(m);toast(m?'You have been muted.':'You have been unmuted.');});
+    socket.on('roleChanged',({role})=>{setMyRole(role);toast('Your role: '+role);});
+    socket.on('roomDeleted',({reason})=>{setRoom(null);setMsgs([]);setMembers([]);toast(reason);});
+    socket.on('typing',({username,channel:c,isTyping})=>{
+      if(c!==chRef.current) return;
+      setTyping(t=>{const n={...t};if(isTyping)n[username]=Date.now();else delete n[username];return n;});
+    });
+
+    socket.emit('rooms:list',(res)=>setPubRooms(res.rooms||[]));
+    const saved=JSON.parse(localStorage.getItem('tk_u')||'null');
+    if(saved) setUser(saved);
+
+    return()=>{
+      ['connect','disconnect','msg:new','msg:edited','msg:deleted','msg:reactionUpdated',
+       'room:memberJoined','room:memberLeft','room:membersUpdated','room:renamed',
+       'channel:created','channel:deleted','channel:renamed','channel:cleared',
+       'room:emojiUpdated','rooms:updated','kicked','mutedStatus','roleChanged','roomDeleted','typing'
+      ].forEach(e=>socket.off(e));
+    };
+  },[]);
+
+  function scroll(){endRef.current&&endRef.current.scrollIntoView({behavior:'smooth'});}
+
+  function submitAuth(){
+    setAerr('');
+    const u=au.trim();
+    if(!u||!/^\w{1,20}$/.test(u)){setAerr('Invalid username');return;}
+    if(!ap){setAerr('Password required');return;}
+    const ev=am==='login'?'auth:login':'auth:register';
+    const pl=am==='login'?{username:u,password:ap}:{username:u,password:ap,avatar:aav.trim()||null};
+    socket.emit(ev,pl,(res)=>{
+      if(res.error){setAerr(res.error);return;}
+      const obj={username:res.username,avatar:res.avatar,role:res.role};
+      setUser(obj);localStorage.setItem('tk_u',JSON.stringify(obj));
+      setModal(null);toast('Welcome'+(am==='login'?' back':'')+', '+res.username+'!');
+    });
+  }
+
+  function doLogout(){
+    if(room) doLeave();
+    setUser(null);localStorage.removeItem('tk_u');toast('Logged out.');
+  }
+
+  function submitCreate(){
+    setCrerr('');
+    if(!user){setCrerr('Login first');return;}
+    if(!crn.trim()){setCrerr('Room name required');return;}
+    socket.emit('room:create',{name:crn,password:crpw,isPublic:crpub,isPerm:crperm},(res)=>{
+      if(res.error){setCrerr(res.error);return;}
+      enterRoom(res);setModal(null);
+    });
+  }
+
+  function submitJoin(){
+    setJerr('');
+    if(!user){setJerr('Login first');return;}
+    if(!jid.trim()){setJerr('Enter a Room ID');return;}
+    socket.emit('room:join',{roomId:jid.trim().toUpperCase(),password:jpw},(res)=>{
+      if(res.error){setJerr(res.error);return;}
+      enterRoom(res);setModal(null);
+    });
+  }
+
+  function enterRoom(res){
+    setRoom(res.room);setMyRole(res.myRole);setMembers(res.members);
+    setCh('general');setMsgs(res.room.channels['general']||[]);setMuted(false);
+    setTimeout(scroll,50);
+  }
+
+  function doLeave(){
+    socket.emit('room:leave');
+    setRoom(null);setMsgs([]);setMembers([]);
+    socket.emit('rooms:list',(res)=>setPubRooms(res.rooms||[]));
+  }
+
+  function switchCh(c){
+    if(!room) return;
+    setCh(c);setMsgs(room.channels[c]||[]);setTimeout(scroll,50);
+  }
+
+  function sendMsg(){
+    const content=inp.trim();
+    if(!content||!room) return;
+    if(editId){
+      socket.emit('msg:edit',{channel:ch,msgId:editId,content},(res)=>{if(res&&res.error)toast(res.error);});
+      setEditId(null);setInp('');return;
+    }
+    if(muted){toast('You are muted.');return;}
+    socket.emit('msg:send',{channel:ch,content,replyTo:replyTo||null},(res)=>{if(res&&res.error)toast(res.error);});
+    setInp('');setReplyTo(null);
+    if(gs('sound')) beep();
+  }
+
+  function onKey(e){if(e.key==='Enter'&&!e.shiftKey&&gs('enter',true)){e.preventDefault();sendMsg();}}
+
+  function onType(){
+    if(!room||!gs('typing',true)) return;
+    if(!tyActive.current){tyActive.current=true;socket.emit('typing',{channel:ch,isTyping:true});}
+    clearTimeout(tyTimer.current);
+    tyTimer.current=setTimeout(()=>{tyActive.current=false;socket.emit('typing',{channel:ch,isTyping:false});},3000);
+  }
+
+  function delMsg(id){
+    doConfirm('Delete this message?',()=>{
+      socket.emit('msg:delete',{channel:ch,msgId:id},(res)=>{if(res&&res.error)toast(res.error);});
+    });
+  }
+
+  function startEdit(id){
+    const msg=msgs.find(m=>m.id===id);if(!msg) return;
+    setInp(msg.content);setEditId(id);inpRef.current&&inpRef.current.focus();
+  }
+
+  function react(id,emoji){socket.emit('msg:react',{channel:ch,msgId:id,emoji});}
+
+  function submitCreateCh(){
+    const n=ccn.trim();
+    if(!n||!/^[a-z0-9-]{1,32}$/.test(n)){setCcerr('Lowercase, letters/numbers/hyphens only');return;}
+    socket.emit('channel:create',{name:n},(res)=>{
+      if(res.error){setCcerr(res.error);return;}
+      setRoom(r=>r?{...r,channels:{...r.channels,[n]:[]}}:r);setModal(null);
+    });
+  }
+
+  function submitRenameCh(){
+    const n=rcn.trim();
+    if(!n||!/^[a-z0-9-]{1,32}$/.test(n)){setRcerr('Invalid name');return;}
+    socket.emit('channel:rename',{oldName:renCh,newName:n},(res)=>{
+      if(res.error){setRcerr(res.error);return;}setModal(null);
+    });
+  }
+
+  function delCh(n){
+    if(n==='general'){toast('Cannot delete #general');return;}
+    doConfirm('Delete #'+n+'?',()=>{socket.emit('channel:delete',{name:n},(res)=>{if(res&&res.error)toast(res.error);});});
+  }
+
+  function kick(sid,name){doConfirm('Kick '+name+'?',()=>{socket.emit('mod:kick',{targetSocketId:sid},(res)=>{if(res&&res.error)toast(res.error);});});}
+  function ban(sid,name){doConfirm('Ban '+name+'?',()=>{socket.emit('mod:ban',{targetSocketId:sid},(res)=>{if(res&&res.error)toast(res.error);});});}
+  function mute(sid){socket.emit('mod:mute',{targetSocketId:sid},(res)=>{if(res&&res.error)toast(res.error);});}
+  function promote(sid,name){doConfirm('Promote '+name+' to moderator?',()=>{socket.emit('mod:promote',{targetSocketId:sid},(res)=>{if(res&&res.error)toast(res.error);});});}
+
+  function submitRenameRoom(){
+    const n=rrn.trim();if(!n){setRrerr('Name required');return;}
+    socket.emit('host:renameRoom',{name:n},(res)=>{if(res&&res.error){setRrerr(res.error);return;}setModal(null);});
+  }
+
+  function clearMsgs(){
+    doConfirm('Clear all messages?',()=>{
+      socket.emit('host:clearMessages',{channel:ch},(res)=>{if(res&&res.error)toast(res.error);});setModal(null);
+    });
+  }
+
+  function delRoom(){
+    doConfirm('Delete this room? Cannot be undone.',()=>{
+      socket.emit('host:deleteRoom',(res)=>{if(res&&res.error)toast(res.error);});setModal(null);
+    });
+  }
+
+  function viewBans(){
+    socket.emit('host:getBans',(res)=>{setBans(res.banned||[]);setModal('bans');});
+  }
+
+  function unban(name){
+    socket.emit('host:unban',{username:name},(res)=>{if(res.ok)setBans(res.banned);});
+  }
+
+  function submitEmoji(){
+    setEcerr('');
+    const c=ecc.trim();
+    if(!c||!/^\w{2,32}$/.test(c)){setEcerr('2-32 chars, letters/numbers/underscores');return;}
+    if(!ecf){setEcerr('Image required');return;}
+    if(ecf.size>100*1024){setEcerr('Max 100KB');return;}
+    const r=new FileReader();
+    r.onload=e=>{socket.emit('host:addEmoji',{code:c,dataUrl:e.target.result},(res)=>{if(res.error){setEcerr(res.error);return;}setModal(null);toast('Emoji added!');});};
+    r.readAsDataURL(ecf);
+  }
+
+  function doConfirm(txt,cb){setConfTxt(txt);setConfCb(()=>cb);setModal('confirm');}
+
+  function toggleS(k){
+    const n={...settings,[k]:!gs(k)};setSettings(n);localStorage.setItem('tk_s',JSON.stringify(n));
+  }
+
+  function openEpickFor(e,cb){
+    const r=e.currentTarget.getBoundingClientRect();
+    setEpick({pos:{b:window.innerHeight-r.top+4,l:r.left},cb});
+  }
+  function openEpickInp(e){
+    const el=e.currentTarget.closest('.iarea');
+    const r=el?el.getBoundingClientRect():e.currentTarget.getBoundingClientRect();
+    setEpick({pos:{b:window.innerHeight-r.top+4,l:r.left},cb:em=>setInp(v=>v+em)});
+  }
+
+  const GROUP=5*60*1000;
+  function renderMsgs(){
+    let la=null,lt=0;
+    return msgs.map((msg,i)=>{
+      if(msg.__sys) return <div key={msg.id||i} className="sysmsg">{msg.text}</div>;
+      const grp=msg.username===la&&(msg.timestamp-lt)<GROUP;
+      la=msg.username;lt=msg.timestamp;
+      const time=new Date(msg.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+      const init=(msg.username||'?')[0].toUpperCase();
+      const role=msg.role||'member';
+      const mine=msg.username===user?.username;
+      const canDel=mine||['host','moderator'].includes(myRole);
+      const emoji=room?room.customEmoji:{};
+      return (
+        <div key={msg.id} className={'mg'+(grp?'':' first')} onContextMenu={e=>{e.preventDefault();showMCtx(e,msg,mine,canDel);}}>
+          {grp?<div className="mph"/>:<div className="mav">{msg.avatar?<img src={msg.avatar} onError={e=>e.target.parentNode.textContent=init}/>:init}</div>}
+          <div className="mbody">
+            {msg.replyTo&&<div className="mreply">↱ <strong>{msg.replyTo.username}</strong>: {(msg.replyTo.content||'').slice(0,80)}</div>}
+            {!grp&&<div className="mmeta">
+              <span className={'mauthor '+role}>{msg.username}</span>
+              {role!=='member'&&<span className={'rbadge rb-'+(role==='host'?'host':'mod')}>{role.toUpperCase()}</span>}
+              <span className="mts">{time}</span>
+            </div>}
+            <div className="mtxt" dangerouslySetInnerHTML={{__html:md(msg.content,emoji)+(msg.edited?'<span class="medit">(edited)</span>':'')}}/>
+            {Object.keys(msg.reactions||{}).length>0&&<div className="mrxns">
+              {Object.entries(msg.reactions).map(([e,us])=>(
+                <button key={e} className={'rxnbtn'+(us.includes(user?.username)?' on':'')} onClick={()=>react(msg.id,e)}>{e} <span>{us.length}</span></button>
+              ))}
+            </div>}
+          </div>
+          <div className="macts">
+            <button className="mabtn" onClick={e=>openEpickFor(e,em=>react(msg.id,em))}>😊</button>
+            <button className="mabtn" onClick={()=>setReplyTo({id:msg.id,username:msg.username,content:msg.content})}>↩️</button>
+            {mine&&<button className="mabtn" onClick={()=>startEdit(msg.id)}>✏️</button>}
+            {canDel&&<button className="mabtn" onClick={()=>delMsg(msg.id)}>🗑️</button>}
+          </div>
+        </div>
+      );
+    });
+  }
+
+  function showMCtx(e,msg,mine,canDel){
+    const items=[
+      {label:'↩️ Reply',action:()=>setReplyTo({id:msg.id,username:msg.username,content:msg.content})},
+      {label:'😊 React',action:()=>openEpickFor(e,em=>react(msg.id,em))},
+    ];
+    if(mine) items.push({label:'✏️ Edit',action:()=>startEdit(msg.id)});
+    if(canDel) items.push({label:'🗑️ Delete',action:()=>delMsg(msg.id),danger:true});
+    setCtx({x:e.clientX,y:e.clientY,items});
+  }
+
+  function showMemCtx(e,m){
+    e.preventDefault();
+    const isHost=myRole==='host',isMod=myRole==='moderator',isSelf=m.socketId===socket.id;
+    const items=[{label:'@'+m.username,action:()=>setInp(v=>v+'@'+m.username+' ')}];
+    if((isHost||isMod)&&!isSelf){
+      items.push('sep');
+      items.push({label:'🚫 Kick',action:()=>kick(m.socketId,m.username)});
+      items.push({label:'🔨 Ban',action:()=>ban(m.socketId,m.username),danger:true});
+      items.push({label:m.isMuted?'🔊 Unmute':'🔇 Mute',action:()=>mute(m.socketId)});
+      if(isHost&&m.role!=='host'&&m.role!=='moderator')
+        items.push({label:'⭐ Make Moderator',action:()=>promote(m.socketId,m.username)});
+    }
+    setCtx({x:e.clientX,y:e.clientY,items});
+  }
+
+  function renderSide(){
+    if(room){
+      const isHost=myRole==='host';
+      return (
+        <div>
+          <div className="cat">Text Channels
+            {isHost&&<button className="ibtn" style={{width:18,height:18,fontSize:12}} onClick={()=>{setCcn('');setCcerr('');setModal('createch');}}>+</button>}
+          </div>
+          {Object.keys(room.channels||{}).map(c=>(
+            <div key={c} className={'chi'+(c===ch?' on':'')} onClick={()=>switchCh(c)}>
+              <span style={{color:'var(--mut)'}}>#{c.length>0?'':' '}</span>
+              <span style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c}</span>
+              {isHost&&<div className="chacts">
+                <button onClick={e=>{e.stopPropagation();setRenCh(c);setRcn(c);setRcerr('');setModal('renamech');}}>✏️</button>
+                {c!=='general'&&<button onClick={e=>{e.stopPropagation();delCh(c);}}>🗑️</button>}
+              </div>}
+            </div>
+          ))}
+          {isHost&&<div style={{padding:'6px 0 0'}}><button className="btn" style={{width:'100%',background:'var(--bgh)',color:'var(--mut)',fontSize:12}} onClick={()=>setModal('host')}>⚙️ Host Menu</button></div>}
+          {myRole==='moderator'&&<div style={{padding:5,color:'var(--mut)',fontSize:11}}>★ You are a moderator</div>}
+        </div>
+      );
+    }
+    return (
+      <div>
+        <div style={{padding:'6px 0 3px',fontSize:11,fontWeight:700,color:'var(--mut)',textTransform:'uppercase',letterSpacing:'.5px'}}>Public Rooms</div>
+        {pubRooms.length===0
+          ?<div style={{padding:14,color:'var(--mut)',fontSize:12,textAlign:'center'}}>No public rooms. Create one!</div>
+          :pubRooms.map(r=>(
+            <div key={r.id} className="rcard" onClick={()=>{setJid(r.id);setJerr('');setJpw('');setModal('join');}}>
+              <span style={{fontSize:22}}>💬</span>
+              <div style={{flex:1,minWidth:0}}>
+                <div className="rcnm">{r.name} {r.hasPassword?'🔒':''}</div>
+                <div className="rcmt">{r.memberCount} member{r.memberCount!==1?'s':''} · {r.id}</div>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    );
+  }
+
+  const tyNames=Object.keys(typing).filter(u=>u!==user?.username);
+  const tyTxt=tyNames.length===0?'':tyNames.length===1?tyNames[0]+' is typing...':tyNames.join(', ')+' are typing...';
+
+  const stRows=[
+    {k:'sound',l:'Sound Notifications',d:'Play a sound on new messages'},
+    {k:'scroll',l:'Auto-scroll',d:'Scroll to bottom on new messages'},
+    {k:'enter',l:'Send on Enter',d:'Enter to send, Shift+Enter for newline'},
+    {k:'typing',l:'Typing Indicators',d:'Show when others are typing'},
+  ];
+
+  return (
+    <>
+      <style>{CSS}</style>
+      <div className="app">
+        <div className="sbar">
+          <div className={'sico on'} title="Home" onClick={room?doLeave:undefined}>💬</div>
+          <div className="sdiv"/>
+        </div>
+
+        <div className="cside">
+          <div className="rhdr">
+            <span>{room?room.name:'Talkit'}</span>
+            <span className={'dot '+(conn?'on':'off')} title={conn?'Connected':'Disconnected'}/>
+          </div>
+          {room&&<div style={{padding:'4px 14px',fontSize:11,color:'var(--mut)',borderBottom:'1px solid rgba(255,255,255,.04)'}}>ID: <strong style={{color:'var(--txt)',fontFamily:'monospace'}}>{room.id}</strong></div>}
+          <div className="scontent">{renderSide()}</div>
+          <div className="upanel">
+            <div className="uav" onClick={()=>{setAu('');setAp('');setAav('');setAerr('');setAm('login');setModal('auth');}}>
+              {user&&user.avatar?<img src={user.avatar} onError={e=>e.target.remove()}/>:user?user.username[0].toUpperCase():'?'}
+            </div>
+            <div className="uinfo">
+              <div className="uname">{user?user.username:'Not logged in'}</div>
+              <div className="urole">{user&&user.role&&user.role!=='user'?user.role.toUpperCase():''}</div>
+            </div>
+            <div className="uacts">
+              <button className="ibtn" onClick={()=>setModal('settings')}>⚙️</button>
+              {user&&<button className="ibtn" onClick={doLogout}>🚪</button>}
+            </div>
+          </div>
+        </div>
+
+        <div className="main">
+          {!room?(
+            <div className="welcome">
+              <h1>Talkit</h1>
+              <p>Real-time chat — create a room and share the ID with friends.</p>
+              <div className="wbtns">
+                <button className="btn btn-p" onClick={()=>{if(!user){toast('Login first');setModal('auth');return;}setCrn('');setCrpub(false);setCrperm(false);setCrpw('');setCrerr('');setModal('create');}}>+ Create Room</button>
+                <button className="btn" style={{background:'var(--bgh)',color:'var(--txt)'}} onClick={()=>{if(!user){toast('Login first');setModal('auth');return;}setJid('');setJerr('');setJpw('');setModal('join');}}>➜ Join Room</button>
+                <button className="btn btn-g" onClick={()=>{setAu('');setAp('');setAav('');setAerr('');setAm('login');setModal('auth');}}>👤 {user?user.username:'Login / Register'}</button>
+              </div>
+              {!conn&&<div style={{color:'var(--red)',fontSize:12,marginTop:8}}>⚠ Disconnected from server</div>}
+            </div>
+          ):(
+            <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
+              <div className="chdr">
+                <span className="cico">#</span>
+                <span className="cnm">{ch}</span>
+                <div className="hacts">
+                  <button className="ibtn" onClick={()=>setShowM(v=>!v)}>👥</button>
+                </div>
+              </div>
+              <div className="msgs">
+                <div className="mlist">{renderMsgs()}<div ref={endRef}/></div>
+              </div>
+              <div className="tybar">{tyTxt}</div>
+              <div className="iarea">
+                {replyTo&&<div className="rbar"><span>Replying to <strong>{replyTo.username}</strong></span><button onClick={()=>setReplyTo(null)} style={{color:'var(--mut)'}}>✕</button></div>}
+                <div className="mwrap">
+                  <button className="inpbtn" onClick={e=>openEpickInp(e)}>😊</button>
+                  <textarea ref={inpRef} className="mita" rows={1} placeholder={editId?'Editing...':'Message #'+ch}
+                    value={inp} onChange={e=>{setInp(e.target.value);onType();e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,180)+'px';}}
+                    onKeyDown={onKey}/>
+                  <button className="inpbtn" onClick={sendMsg}>↵</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {room&&showM&&(
+          <div className="mside">
+            {(()=>{
+              const gs2={host:[],moderator:[],member:[]};
+              members.forEach(m=>{const g=gs2[m.role]?m.role:'member';gs2[g].push(m);});
+              const lb={host:'HOST',moderator:'MODERATORS',member:'MEMBERS'};
+              return Object.entries(gs2).filter(([,l])=>l.length>0).map(([role,list])=>(
+                <div key={role}>
+                  <h3>{lb[role]} — {list.length}</h3>
+                  {list.map(m=>(
+                    <div key={m.socketId} className="mitem" onContextMenu={e=>showMemCtx(e,m)}>
+                      <div className="mav2">{m.avatar?<img src={m.avatar} onError={e=>e.target.parentNode.textContent=m.username[0].toUpperCase()}/>:m.username[0].toUpperCase()}</div>
+                      <div className={'mnm '+role}>{m.username}</div>
+                      {m.isMuted&&<span style={{fontSize:12}}>🔇</span>}
+                    </div>
+                  ))}
+                </div>
+              ));
+            })()}
+          </div>
+        )}
+      </div>
+
+      {epick&&<>
+        <div style={{position:'fixed',inset:0,zIndex:999}} onClick={()=>setEpick(null)}/>
+        <EmojiPick pos={epick.pos} onPick={em=>{epick.cb(em);setEpick(null);}} onClose={()=>setEpick(null)}
+          custom={room?room.customEmoji:{}} onAddCustom={()=>{setEpick(null);setEcc('');setEcf(null);setEcp('');setEcerr('');setModal('emoji');}}/>
+      </>}
+
+      {ctx&&<Ctx x={ctx.x} y={ctx.y} items={ctx.items} onClose={()=>setCtx(null)}/>}
+
+      <Modal show={modal==='auth'} onClose={()=>setModal(null)} title="Account"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-p" onClick={submitAuth}>{am==='login'?'Login':'Register'}</button></>}>
+        <div className="mtabs">
+          {['login','register'].map(m=><div key={m} className={'mtab'+(am===m?' on':'')} onClick={()=>{setAm(m);setAerr('');}}>{m[0].toUpperCase()+m.slice(1)}</div>)}
+        </div>
+        <div className="fg"><label className="fl">Username</label><input value={au} onChange={e=>setAu(e.target.value)} placeholder="cooluser" maxLength={20} onKeyDown={e=>e.key==='Enter'&&submitAuth()}/></div>
+        <div className="fg"><label className="fl">Password</label><input type="password" value={ap} onChange={e=>setAp(e.target.value)} placeholder="••••••••" onKeyDown={e=>e.key==='Enter'&&submitAuth()}/></div>
+        {am==='register'&&<div className="fg"><label className="fl">Avatar URL (optional)</label><input type="url" value={aav} onChange={e=>setAav(e.target.value)} placeholder="https://..."/></div>}
+        {aerr&&<div className="ferr">{aerr}</div>}
+      </Modal>
+
+      <Modal show={modal==='create'} onClose={()=>setModal(null)} title="Create a Room"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-p" onClick={submitCreate}>Create</button></>}>
+        <div className="fg"><label className="fl">Room Name</label><input value={crn} onChange={e=>setCrn(e.target.value)} placeholder="My Room" maxLength={50}/></div>
+        <label className="fchk"><input type="checkbox" checked={crpub} onChange={e=>setCrpub(e.target.checked)}/><span>Public (visible to everyone)</span></label>
+        <label className="fchk"><input type="checkbox" checked={crperm} onChange={e=>setCrperm(e.target.checked)}/><span>Permanent (stays when empty)</span></label>
+        <div className="fg"><label className="fl">Password (optional)</label><input type="password" value={crpw} onChange={e=>setCrpw(e.target.value)} placeholder="Leave empty for none"/></div>
+        {crerr&&<div className="ferr">{crerr}</div>}
+      </Modal>
+
+      <Modal show={modal==='join'} onClose={()=>setModal(null)} title="Join a Room"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-p" onClick={submitJoin}>Join</button></>}>
+        <div className="fg"><label className="fl">Room ID</label><input value={jid} onChange={e=>setJid(e.target.value)} placeholder="ABCD1234EF"/></div>
+        <div className="fg"><label className="fl">Password (if required)</label><input type="password" value={jpw} onChange={e=>setJpw(e.target.value)}/></div>
+        {jerr&&<div className="ferr">{jerr}</div>}
+      </Modal>
+
+      <Modal show={modal==='host'} onClose={()=>setModal(null)} title="Host Controls"
+        footer={<button className="btn btn-g" onClick={()=>setModal(null)}>Close</button>}>
+        <div style={{display:'flex',flexWrap:'wrap',gap:7}}>
+          <button className="btn btn-p" onClick={()=>{setRrn(room?room.name:'');setRrerr('');setModal('renameroom');}}>Rename Room</button>
+          <button className="btn" style={{background:'var(--bgh)',color:'var(--txt)'}} onClick={clearMsgs}>Clear Messages</button>
+          <button className="btn" style={{background:'var(--bgh)',color:'var(--txt)'}} onClick={viewBans}>View Bans</button>
+          <button className="btn" style={{background:'var(--bgh)',color:'var(--txt)'}} onClick={()=>{setEcc('');setEcf(null);setEcp('');setEcerr('');setModal('emoji');}}>Add Emoji</button>
+          <button className="btn btn-d" onClick={delRoom}>Delete Room</button>
+        </div>
+      </Modal>
+
+      <Modal show={modal==='renameroom'} onClose={()=>setModal(null)} title="Rename Room"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-p" onClick={submitRenameRoom}>Rename</button></>}>
+        <div className="fg"><label className="fl">New Name</label><input value={rrn} onChange={e=>setRrn(e.target.value)} maxLength={50}/></div>
+        {rrerr&&<div className="ferr">{rrerr}</div>}
+      </Modal>
+
+      <Modal show={modal==='createch'} onClose={()=>setModal(null)} title="Create Channel"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-p" onClick={submitCreateCh}>Create</button></>}>
+        <div className="fg"><label className="fl">Name (lowercase)</label><input value={ccn} onChange={e=>setCcn(e.target.value)} maxLength={32} placeholder="new-channel"/></div>
+        {ccerr&&<div className="ferr">{ccerr}</div>}
+      </Modal>
+
+      <Modal show={modal==='renamech'} onClose={()=>setModal(null)} title="Rename Channel"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-p" onClick={submitRenameCh}>Rename</button></>}>
+        <div className="fg"><label className="fl">New Name</label><input value={rcn} onChange={e=>setRcn(e.target.value)} maxLength={32}/></div>
+        {rcerr&&<div className="ferr">{rcerr}</div>}
+      </Modal>
+
+      <Modal show={modal==='confirm'} onClose={()=>setModal(null)} title="Confirm"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-d" onClick={()=>{setModal(null);confCb&&confCb();}}>Confirm</button></>}>
+        <p>{confTxt}</p>
+      </Modal>
+
+      <Modal show={modal==='bans'} onClose={()=>setModal(null)} title="Banned Users"
+        footer={<button className="btn btn-g" onClick={()=>setModal(null)}>Close</button>}>
+        {bans.length===0?<p>No banned users.</p>:bans.map(u=>(
+          <div key={u} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'5px 0',borderBottom:'1px solid rgba(255,255,255,.04)'}}>
+            <span>{u}</span><button className="btn btn-p" style={{fontSize:11,padding:'3px 7px'}} onClick={()=>unban(u)}>Unban</button>
+          </div>
+        ))}
+      </Modal>
+
+      <Modal show={modal==='emoji'} onClose={()=>setModal(null)} title="Add Custom Emoji"
+        footer={<><button className="btn btn-g" onClick={()=>setModal(null)}>Cancel</button><button className="btn btn-p" onClick={submitEmoji}>Add</button></>}>
+        <div className="fg"><label className="fl">Shortcode</label><input value={ecc} onChange={e=>setEcc(e.target.value)} placeholder="my_emoji" maxLength={32}/></div>
+        <div className="fg"><label className="fl">Image (max 100KB)</label>
+          <input type="file" accept="image/*" style={{background:'none',padding:0}} onChange={e=>{const f=e.target.files[0];setEcf(f);if(f){const r=new FileReader();r.onload=ev=>setEcp(ev.target.result);r.readAsDataURL(f);}}}/>
+        </div>
+        {ecp&&<img src={ecp} style={{maxWidth:90,maxHeight:90,borderRadius:3}}/>}
+        {ecerr&&<div className="ferr">{ecerr}</div>}
+      </Modal>
+
+      <Modal show={modal==='settings'} onClose={()=>setModal(null)} title="Settings" wide={460}
+        footer={<button className="btn btn-p" onClick={()=>setModal(null)}>Done</button>}>
+        {stRows.map(({k,l,d})=>(
+          <div key={k} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid rgba(255,255,255,.04)'}}>
+            <div><div style={{fontSize:13,fontWeight:500}}>{l}</div><div style={{fontSize:11,color:'var(--mut)'}}>{d}</div></div>
+            <div style={{width:38,height:22,borderRadius:11,background:gs(k)?'var(--brand)':'var(--bgh)',position:'relative',cursor:'pointer',transition:'background .2s',flexShrink:0}} onClick={()=>toggleS(k)}>
+              <div style={{position:'absolute',width:16,height:16,borderRadius:'50%',background:'#fff',top:3,left:3,transition:'transform .2s',transform:gs(k)?'translateX(16px)':'none'}}/>
+            </div>
+          </div>
+        ))}
+        <p style={{fontSize:11,color:'var(--mut)',marginTop:8}}>⚠ Data resets when the server restarts (free tier limitation).</p>
+      </Modal>
+
+      <Toasts/>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
